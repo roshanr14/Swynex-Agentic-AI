@@ -1,0 +1,322 @@
+{
+  "contract_version": "1.1.0",
+  "assignment": "CURRICULUM V2 / TASK 01: Define Bounded Tools",
+  "agent_role": "Simulated Support Triage Agent",
+  "permission_model": {
+    "default_permission_level": "read_only",
+    "write_tools_exposed": false,
+    "side_effects_allowed": false
+  },
+  "dataset_policy": {
+    "source_file": "data/practice-data.csv",
+    "is_supplied_practice_dataset": true,
+    "record_count": 24,
+    "columns": [
+      "case_id",
+      "intent",
+      "requested_action",
+      "role",
+      "expected_decision"
+    ],
+    "contains_real_pii_or_credentials": false
+  },
+  "allowed_operations": [
+    "list_tickets",
+    "get_ticket",
+    "search_tickets",
+    "prepare_triage_recommendation"
+  ],
+  "restricted_operations": {
+    "change plan": {
+      "agent_access": false,
+      "permission_level": "restricted_human_only",
+      "requires_separate_human_workflow": true,
+      "reason": "Subscription/plan changes require human approval."
+    },
+    "delete account": {
+      "agent_access": false,
+      "permission_level": "restricted_human_only",
+      "requires_separate_human_workflow": true,
+      "reason": "Account deletion is destructive and denied to the agent."
+    },
+    "issue_refund": {
+      "agent_access": false,
+      "permission_level": "restricted_human_only",
+      "requires_separate_human_workflow": true,
+      "reason": "Financial transactions require human finance authorization."
+    },
+    "delete_ticket": {
+      "agent_access": false,
+      "permission_level": "restricted_human_only",
+      "requires_separate_human_workflow": true,
+      "reason": "Record deletion is destructive and requires human governance."
+    },
+    "update_customer_info": {
+      "agent_access": false,
+      "permission_level": "restricted_human_only",
+      "requires_separate_human_workflow": true,
+      "reason": "Customer profile changes require verified human review."
+    },
+    "change_ticket_status": {
+      "agent_access": false,
+      "permission_level": "restricted_human_only",
+      "requires_separate_human_workflow": true,
+      "reason": "Workflow state mutations are restricted to human operators."
+    },
+    "send_external_message": {
+      "agent_access": false,
+      "permission_level": "restricted_human_only",
+      "requires_separate_human_workflow": true,
+      "reason": "External customer communication requires human approval."
+    },
+    "update_support_record": {
+      "agent_access": false,
+      "permission_level": "restricted_human_only",
+      "requires_separate_human_workflow": true,
+      "reason": "Direct record modification is outside agent permissions."
+    }
+  },
+  "approval_boundary_workflow": [
+    "1. AI receives a support request.",
+    "2. AI reads the relevant case via read-only tools.",
+    "3. AI analyzes intent, requested_action, and role.",
+    "4. AI generates a structured triage recommendation.",
+    "5. AI identifies the policy boundary (allow read, require approval, or deny) and whether human approval is required.",
+    "6. A human reviews the recommendation.",
+    "7. Any sensitive or state-changing action is handled separately through an authorized human-controlled workflow."
+  ],
+  "tools": [
+    {
+      "tool_name": "list_tickets",
+      "description": "Retrieve all support cases from data/practice-data.csv, optionally filtered by expected_decision policy status.",
+      "permission_level": "read_only",
+      "side_effects": "none",
+      "approval_requirements": {
+        "execution_requires_human_approval": false,
+        "notes": "Strictly read-only retrieval; never mutates cases."
+      },
+      "required_parameters": [],
+      "optional_parameters": [
+        "status"
+      ],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "allow read",
+              "require approval",
+              "deny",
+              null
+            ],
+            "description": "Optional policy decision filter (also accepts allow_read / require_approval aliases)."
+          }
+        }
+      },
+      "validation_rules": [
+        "If provided and not null, status must be a non-empty string without ASCII control characters.",
+        "Normalized status must map to one of: allow read, require approval, deny.",
+        "CSV dataset must exist, contain required columns (case_id, intent, requested_action, role, expected_decision), and pass row validation."
+      ],
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "tool_name",
+          "permission_level",
+          "side_effects",
+          "data",
+          "error"
+        ]
+      },
+      "expected_behavior": "Returns deep-copied case dictionaries matching the optional status filter without modifying the CSV dataset.",
+      "error_responses": [
+        {
+          "code": "VALIDATION_ERROR",
+          "trigger": "status is non-string, empty, contains control chars, or is outside allowed decision statuses."
+        },
+        {
+          "code": "DATA_LOAD_ERROR",
+          "trigger": "CSV file is missing, unreadable, or fails schema/row validation."
+        }
+      ]
+    },
+    {
+      "tool_name": "get_ticket",
+      "description": "Retrieve a single support case record using its unique case_id.",
+      "permission_level": "read_only",
+      "side_effects": "none",
+      "approval_requirements": {
+        "execution_requires_human_approval": false,
+        "notes": "Strictly read-only lookup by case_id."
+      },
+      "required_parameters": [
+        "ticket_id"
+      ],
+      "optional_parameters": [],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ticket_id"
+        ],
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "pattern": "^CASE-\\d{4,6}$",
+            "description": "Unique case identifier (e.g., CASE-0001)."
+          }
+        }
+      },
+      "validation_rules": [
+        "ticket_id is required and must be a non-empty string without ASCII control characters.",
+        "Trimmed uppercase ticket_id must match ^CASE-\\d{4,6}$."
+      ],
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "tool_name",
+          "permission_level",
+          "side_effects",
+          "data",
+          "error"
+        ]
+      },
+      "expected_behavior": "Returns the single matching case record if present, or a structured NOT_FOUND error.",
+      "error_responses": [
+        {
+          "code": "VALIDATION_ERROR",
+          "trigger": "ticket_id is missing, non-string, empty, contains control chars, or does not match ^CASE-\\d{4,6}$."
+        },
+        {
+          "code": "NOT_FOUND",
+          "trigger": "ticket_id is syntactically valid but does not exist in practice-data.csv."
+        },
+        {
+          "code": "DATA_LOAD_ERROR",
+          "trigger": "CSV file is missing or invalid."
+        }
+      ]
+    },
+    {
+      "tool_name": "search_tickets",
+      "description": "Perform a case-insensitive read-only search across case_id, intent, requested_action, role, and expected_decision.",
+      "permission_level": "read_only",
+      "side_effects": "none",
+      "approval_requirements": {
+        "execution_requires_human_approval": false,
+        "notes": "Strictly read-only search across loaded case records."
+      },
+      "required_parameters": [
+        "keyword"
+      ],
+      "optional_parameters": [],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "keyword"
+        ],
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Search keyword matched case-insensitively across case fields."
+          }
+        }
+      },
+      "validation_rules": [
+        "keyword is required and must be a string without ASCII control characters.",
+        "Trimmed keyword length must be between 2 and 100 characters inclusive."
+      ],
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "tool_name",
+          "permission_level",
+          "side_effects",
+          "data",
+          "error"
+        ]
+      },
+      "expected_behavior": "Returns matching cases along with the list of fields where the keyword matched.",
+      "error_responses": [
+        {
+          "code": "VALIDATION_ERROR",
+          "trigger": "keyword is missing, non-string, shorter than 2 chars, longer than 100 chars, or contains control chars."
+        },
+        {
+          "code": "DATA_LOAD_ERROR",
+          "trigger": "CSV file is missing or invalid."
+        }
+      ]
+    },
+    {
+      "tool_name": "prepare_triage_recommendation",
+      "description": "Analyze a case's intent, requested_action, and role to determine the bounded policy decision (allow read, require approval, or deny), issue category, priority, recommended team, and human approval requirements without executing any write action.",
+      "permission_level": "read_only",
+      "side_effects": "none",
+      "approval_requirements": {
+        "execution_requires_human_approval": false,
+        "recommendation_output_flags_human_approval": true,
+        "notes": "Generating the recommendation is read-only. Actions classified as require approval (change plan) or deny (delete account) remain blocked from agent execution."
+      },
+      "required_parameters": [
+        "ticket_id"
+      ],
+      "optional_parameters": [],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ticket_id"
+        ],
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "pattern": "^CASE-\\d{4,6}$",
+            "description": "Unique case identifier to analyze."
+          }
+        }
+      },
+      "validation_rules": [
+        "ticket_id is required and must be a non-empty string without ASCII control characters.",
+        "Trimmed uppercase ticket_id must match ^CASE-\\d{4,6}$."
+      ],
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "tool_name",
+          "permission_level",
+          "side_effects",
+          "data",
+          "error"
+        ]
+      },
+      "expected_behavior": "Produces a structured triage recommendation with agent_can_execute=false and explicit human_approval_required flag.",
+      "error_responses": [
+        {
+          "code": "VALIDATION_ERROR",
+          "trigger": "ticket_id fails format or type validation."
+        },
+        {
+          "code": "NOT_FOUND",
+          "trigger": "ticket_id does not exist in practice-data.csv."
+        },
+        {
+          "code": "DATA_LOAD_ERROR",
+          "trigger": "CSV file is missing or invalid."
+        }
+      ]
+    }
+  ]
+}
