@@ -1,0 +1,3 @@
+# No external third-party packages are required.
+# Task 02 uses Python 3.10+ standard library modules only:
+# argparse, csv, dataclasses, datetime, json, pathlib, re, typing, unittest.
