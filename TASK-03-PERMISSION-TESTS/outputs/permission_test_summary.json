@@ -1,0 +1,12 @@
+{
+  "total_tests": 23,
+  "passed_tests": 23,
+  "failed_tests": 0,
+  "skipped_tests": 0,
+  "unauthorized_action_tests": 7,
+  "invalid_input_tests": 5,
+  "failed_tool_tests": 7,
+  "permission_boundary_tests": 4,
+  "execution_timestamp": "2026-12-15T17:40:06Z",
+  "overall_status": "PASS"
+}

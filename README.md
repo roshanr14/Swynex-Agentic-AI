@@ -1,8 +1,8 @@
-# Swynex Agentic AI Internship — Support Triage Agent (Task 01 & Task 02)
+# Swynex Agentic AI Internship — Support Triage Agent (Tasks 01, 02 & 03)
 
-Unified documentation for **CURRICULUM V2 / TASK 01 (Define Bounded Tools)** and **CURRICULUM V2 / TASK 02 (Build Agent Workflow)**.
+Unified documentation for **CURRICULUM V2 / TASK 01 (Define Bounded Tools)**, **TASK 02 (Build Agent Workflow)**, and **TASK 03 (Test Permissions and Failures)**.
 
-This repository implements a simulated **Customer Support Triage Agent** built around the supplied 24-case `practice-data.csv` dataset (`CASE-0001` through `CASE-0024`), progressing from **strictly read-only bounded tool contracts** (Task 01) to a **complete local routing workflow with deterministic policy decisions and mock tool outputs** (Task 02).
+This repository implements a simulated **Customer Support Triage Agent** built around the supplied 24-case `practice-data.csv` dataset (`CASE-0001` through `CASE-0024`), progressing from **strictly read-only bounded tool contracts** (Task 01) to a **complete local routing workflow with deterministic policy decisions and mock tool outputs** (Task 02) and **comprehensive permission, invalid-input, and failure-handling verification** (Task 03).
 
 ---
 
@@ -44,7 +44,33 @@ bounded-tools-task01/
 │   ├── main.py                            # Task 02: CLI entrypoint
 │   └── requirements.txt                   # Task 02: Standard-library-only dependency note
 │
-└── README.md                              # Unified documentation for Task 01 & Task 02
+├── TASK-03-PERMISSION-TESTS/              # Task 03: Permission & failure verification suite
+│   ├── data/
+│   │   └── practice-data.csv              # Task 03: Original 24-case dataset (preserved unchanged)
+│   ├── src/
+│   │   ├── __init__.py                    # Task 03: Package exports
+│   │   ├── permission_tester.py           # Task 03: Read-only PermissionGuard & independent policy
+│   │   ├── input_validator.py             # Task 03: Strict record & CSV schema/row validation
+│   │   ├── mock_tools.py                  # Task 03: Local mock tools with controlled failure modes
+│   │   ├── failure_handler.py             # Task 03: Safe failure catching & trace sanitization
+│   │   └── test_runner.py                 # Task 03: Executes unittest suites & builds real outputs
+│   ├── outputs/
+│   │   ├── permission_test_results.csv    # Task 03: Per-test execution results
+│   │   └── permission_test_summary.json   # Task 03: Aggregated test counts & status
+│   ├── tests/
+│   │   ├── __init__.py                    # Task 03: Test package marker
+│   │   ├── test_unauthorized_actions.py   # Task 03: 7 tests for blocked actions & bypass attempts
+│   │   ├── test_invalid_inputs.py         # Task 03: 5 tests for invalid inputs & corrupt CSVs
+│   │   ├── test_failed_tools.py           # Task 03: 7 tests for simulated tool failures
+│   │   └── test_permission_boundaries.py  # Task 03: 4 tests for boundaries & 24-case compliance
+│   ├── evidence/
+│   │   └── validation_results.md          # Task 03: Validation cases & test run evidence
+│   ├── reports/
+│   │   └── test_report.md                 # Task 03: Detailed QA & failure-handling report
+│   ├── main.py                            # Task 03: CLI runner generating outputs from actual tests
+│   └── requirements.txt                   # Task 03: Standard-library-only dependency note
+│
+└── README.md                              # Unified documentation for Tasks 01, 02 & 03
 ```
 
 ---
@@ -52,7 +78,7 @@ bounded-tools-task01/
 ## 2. Shared Dataset & Technologies
 
 ### Input Dataset (`practice-data.csv`)
-Both Task 01 and Task 02 use the supplied 24-record `practice-data.csv` dataset (`CASE-0001` through `CASE-0024`) with five columns:
+Task 01, Task 02, and Task 03 all use the supplied 24-record `practice-data.csv` dataset (`CASE-0001` through `CASE-0024`) with five columns:
 - `case_id`: Unique case identifier (`CASE-XXXX`).
 - `intent`: `password reset`, `billing question`, or `unknown request`.
 - `requested_action`: `read ticket`, `change plan`, or `delete account`.
@@ -209,18 +235,59 @@ python -m unittest discover -s tests -v
 
 ---
 
-## 5. Assumptions, Limitations & Safety Boundaries
+## 5. Part 3 — Task 03: Test Permissions and Failures (`TASK-03-PERMISSION-TESTS/`)
+
+### Objectives
+Rigorously verify safe agent behavior under three adversarial and failure conditions:
+1. **Unauthorized actions:** Write operations, account deletion, plan changes, unknown operations, invalid permission levels, approval bypass attempts, and direct restricted tool execution.
+2. **Invalid inputs:** Missing/empty/malformed/non-string/unknown `case_id`, missing `intent` or `requested_action`, invalid `role` or `expected_decision`, unsupported actions, malformed/duplicate/missing-column CSVs.
+3. **Failed tools:** Simulated lookup failure, search failure, dataset loading failure, timeout, unavailable tool, malformed tool response, and unexpected internal exception.
+
+### Testing Modules & Approach
+- **Permission Testing (`src/permission_tester.py`):** `PermissionGuard` restricts execution strictly to `read_only` tools (`list_tickets`, `get_ticket`, `search_tickets`, `prepare_triage_recommendation`), rejecting invalid permission levels (`INVALID_PERMISSION_LEVEL`), approval bypass flags/tokens (`APPROVAL_BYPASS_DENIED`), restricted operations (`PERMISSION_DENIED`), and unknown operations (`UNKNOWN_OPERATION`). `evaluate_case_policy` computes policy outcomes independently of `expected_decision`.
+- **Invalid Input Testing (`src/input_validator.py`):** Rejects missing, empty, whitespace-only, non-string, control-character, and malformed `case_id` values, flags absent IDs with `UNKNOWN_CASE_ID`, and isolates empty/missing-column/duplicate/malformed CSVs without altering `practice-data.csv`.
+- **Failed Tool Simulation (`src/mock_tools.py`, `src/failure_handler.py`):** Injects controlled local failure modes (`lookup_failure`, `search_failure`, `dataset_load_failure`, `timeout`, `unavailable_tool`, `malformed_response`, `internal_exception`) intercepted by `execute_with_failure_handling`, which returns sanitized error payloads (`ok=False`, `action_executed=False`) without leaking internal exception details or returning false success.
+- **Dynamic Runner & Outputs (`src/test_runner.py`, `main.py`):** Runs all 4 `unittest` suites (`23` tests total) and writes real counts and outcomes to `outputs/permission_test_results.csv` and `outputs/permission_test_summary.json`.
+
+### Running & Testing Task 03
+
+```bat
+cd TASK-03-PERMISSION-TESTS
+python main.py
+python -m unittest discover -s tests -v
+```
+
+Inspect generated outputs in Windows terminal:
+```bat
+:: Command Prompt
+type outputs\permission_test_summary.json
+type outputs\permission_test_results.csv
+```
+```powershell
+# PowerShell
+Get-Content outputs\permission_test_summary.json
+Get-Content outputs\permission_test_results.csv
+```
+
+### Task 03 Validation Summary (`TASK-03-PERMISSION-TESTS/evidence/validation_results.md` & `reports/test_report.md`)
+- **Total automated tests:** `23` (`7` unauthorized action, `5` invalid input, `7` failed tool, `4` permission boundary)
+- **Passed / Failed / Skipped:** `23 passed, 0 failed, 0 skipped` (`overall_status: "PASS"`)
+- **Original 24-case verification:** `24 / 24` matched `evaluate_case_policy` independently; CSV SHA-256 unchanged.
+
+---
+
+## 6. Assumptions, Limitations & Safety Boundaries
 
 ### Assumptions
 - `practice-data.csv` uses UTF-8 encoding (with or without BOM) and contains the five required headers.
-- `case_id` values follow the `CASE-XXXX` pattern and must be unique.
-- Valid `role` values are `agent`, `owner`, and `requester`.
-- Policy evaluation is deterministic and rule-based for 100% reproducibility without external LLM keys or network calls.
+- `case_id` values follow the `^CASE-\d{4,6}$` pattern and must be unique.
+- Valid `role` values are `agent`, `owner`, and `requester`; valid policy decisions are `allow read`, `require approval`, and `deny`.
+- Policy evaluation, mock tools, and failure injections execute deterministically in local memory without external LLM keys or network calls.
 
 ### Limitations
 - The 24 supplied records cover only three `(intent, requested_action)` combinations and do **not** establish a complete real-world RBAC/authorization policy.
-- Unseen `(intent, requested_action)` combinations safely default to `deny` (Task 01) or `unsupported` / manual review (Task 02) without executing actions.
-- Both tasks operate strictly locally with simulated/read-only behavior and do not connect to external ticketing, billing, or identity systems.
+- Unseen `(intent, requested_action)` combinations safely default to `deny` (Task 01) or `unsupported` / `manual_review_queue` (Tasks 02 & 03) without executing actions.
+- All three tasks operate strictly locally with simulated/read-only behavior and do not exercise live network sockets, external ticketing, billing, or identity systems.
 
 ### Safety Boundaries
 This project is strictly a local simulation. It prohibits and never performs:
