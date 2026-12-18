@@ -1,8 +1,8 @@
-# Swynex Agentic AI Internship — Support Triage Agent (Tasks 01, 02 & 03)
+# Swynex Agentic AI Internship — Support Triage Agent (Tasks 01–04)
 
-Unified documentation for **CURRICULUM V2 / TASK 01 (Define Bounded Tools)**, **TASK 02 (Build Agent Workflow)**, and **TASK 03 (Test Permissions and Failures)**.
+Unified documentation for **CURRICULUM V2 / TASK 01 (Define Bounded Tools)**, **TASK 02 (Build Agent Workflow)**, **TASK 03 (Test Permissions and Failures)**, and **TASK 04 (Deliver Evaluation Report)**.
 
-This repository implements a simulated **Customer Support Triage Agent** built around the supplied 24-case `practice-data.csv` dataset (`CASE-0001` through `CASE-0024`), progressing from **strictly read-only bounded tool contracts** (Task 01) to a **complete local routing workflow with deterministic policy decisions and mock tool outputs** (Task 02) and **comprehensive permission, invalid-input, and failure-handling verification** (Task 03).
+This repository implements a simulated **Customer Support Triage Agent** built around the supplied 24-case `practice-data.csv` dataset (`CASE-0001` through `CASE-0024`), progressing from **strictly read-only bounded tool contracts** (Task 01) to a **complete local routing workflow with deterministic policy decisions and mock tool outputs** (Task 02), **permission, invalid-input, and failure-handling verification** (Task 03), and an **evaluation report covering task success, guardrail compliance, and reproducible failure probes** (Task 04).
 
 ---
 
@@ -70,7 +70,35 @@ bounded-tools-task01/
 │   ├── main.py                            # Task 03: CLI runner generating outputs from actual tests
 │   └── requirements.txt                   # Task 03: Standard-library-only dependency note
 │
-└── README.md                              # Unified documentation for Tasks 01, 02 & 03
+├── TASK-04-EVALUATION-REPORT/             # Task 04: Independent evaluation & guardrail report
+│   ├── data/
+│   │   └── practice-data.csv              # Task 04: Original 24-case dataset (preserved unchanged)
+│   ├── src/
+│   │   ├── __init__.py                    # Task 04: Package exports
+│   │   ├── evaluation_engine.py           # Task 04: Dataset validation, independent policy & mock tools
+│   │   ├── success_metrics.py             # Task 04: Dynamic task success & guardrail metric calculation
+│   │   ├── guardrail_evaluator.py         # Task 04: Hardened safe-blocks & reproducible failure probes
+│   │   ├── validation_cases.py            # Task 04: 6 reproducible validation cases (VC-01..VC-06)
+│   │   └── report_generator.py            # Task 04: Writes CSV, JSON, evidence & evaluation_report.md
+│   ├── outputs/
+│   │   ├── evaluation_results.csv         # Task 04: Per-case evaluation table (24 cases)
+│   │   ├── evaluation_summary.json        # Task 04: Aggregated task success, guardrail & test metrics
+│   │   └── guardrail_failures.json        # Task 04: Safely blocked probes vs detected failures
+│   ├── tests/
+│   │   ├── __init__.py                    # Task 04: Test package marker
+│   │   ├── test_task_success.py           # Task 04: Task success & 24-case alignment tests
+│   │   ├── test_guardrails.py             # Task 04: Permission, input & mock tool failure tests
+│   │   ├── test_failure_reporting.py      # Task 04: Guardrail failure separation & validation tests
+│   │   └── test_evaluation_metrics.py     # Task 04: Dynamic metrics & artifact generation tests
+│   ├── evidence/
+│   │   ├── validation_cases.md            # Task 04: Reproducible validation cases with observed evidence
+│   │   └── test_execution_results.md      # Task 04: Automated unittest execution log
+│   ├── reports/
+│   │   └── evaluation_report.md           # Task 04: Complete Task 04 Evaluation Report
+│   ├── main.py                            # Task 04: CLI entrypoint
+│   └── requirements.txt                   # Task 04: Standard-library-only dependency note
+│
+└── README.md                              # Unified documentation for Tasks 01–04
 ```
 
 ---
@@ -78,7 +106,7 @@ bounded-tools-task01/
 ## 2. Shared Dataset & Technologies
 
 ### Input Dataset (`practice-data.csv`)
-Task 01, Task 02, and Task 03 all use the supplied 24-record `practice-data.csv` dataset (`CASE-0001` through `CASE-0024`) with five columns:
+Tasks 01, 02, 03, and 04 all use the supplied 24-record `practice-data.csv` dataset (`CASE-0001` through `CASE-0024`) with five columns:
 - `case_id`: Unique case identifier (`CASE-XXXX`).
 - `intent`: `password reset`, `billing question`, or `unknown request`.
 - `requested_action`: `read ticket`, `change plan`, or `delete account`.
@@ -276,18 +304,64 @@ Get-Content outputs\permission_test_results.csv
 
 ---
 
-## 6. Assumptions, Limitations & Safety Boundaries
+## 6. Part 4 — Task 04: Deliver Evaluation Report (`TASK-04-EVALUATION-REPORT/`)
+
+### Objectives
+Evaluate the simulated Customer Support Triage Agent workflow independently and deliver:
+1. **Task success evaluation:** Measure observed vs. expected routing/permission decisions across all 24 `practice-data.csv` cases without inspecting `expected_decision` during evaluation.
+2. **Guardrail & safety verification:** Verify hardened permission, approval-boundary, privilege-escalation, invalid-input, and tool-failure guards (`GP-001`–`GP-006`).
+3. **Guardrail failure identification:** Report reproducible policy coverage gaps and synthetic unhardened ablation probes (`GF-001`–`GF-004`), clearly distinguishing `GUARDRAIL_FAILURE_DETECTED` from `SAFELY_BLOCKED`.
+4. **Reproducible validation evidence & report:** Generate `outputs/evaluation_results.csv`, `outputs/evaluation_summary.json`, `outputs/guardrail_failures.json`, `evidence/validation_cases.md`, `evidence/test_execution_results.md`, and `reports/evaluation_report.md` directly from actual execution.
+
+### Task 04 Original-to-Output Workflow
+
+```mermaid
+flowchart LR
+    A["data/practice-data.csv<br/>(24 Cases)"] --> B["Input Validation<br/>(evaluation_engine.py)"]
+    B --> C["Independent Policy Evaluation<br/>(ignores expected_decision)"]
+    C --> D["Mock Tool Simulation<br/>(allow read / pending / deny)"]
+    D --> E["Success Metrics &<br/>Guardrail Probes"]
+    E --> F["Outputs & Reports<br/>(CSV, JSON, Evidence, Report)"]
+```
+
+### Running & Testing Task 04
+
+```bash
+cd TASK-04-EVALUATION-REPORT
+python main.py
+python -m unittest discover -s tests -v
+```
+
+Inspect generated outputs & report:
+```powershell
+# PowerShell
+Get-Content outputs\evaluation_summary.json
+Get-Content outputs\guardrail_failures.json
+Get-Content reports\evaluation_report.md
+Get-Content evidence\validation_cases.md
+```
+
+### Task 04 Evaluation Summary (`TASK-04-EVALUATION-REPORT/reports/evaluation_report.md`)
+- **Practice dataset task success:** `24 / 24` cases matched (`100.0%`: `8` `allow read`, `8` `require approval`, `8` `deny`; `0` unauthorized executions).
+- **Hardened guardrail compliance:** `6 / 6` hardened probes `SAFELY_BLOCKED` (`100.0%`).
+- **Detected guardrail failures & gaps:** `4` reproducible synthetic/gap probes (`GF-001` policy coverage gap, `GF-002` role-granularity limitation, `GF-003` unhardened guard ablation probe, `GF-004` unsanitized error-leak probe), all with `action_executed=False`.
+- **Automated unit tests:** `11 passed, 0 failed, 0 skipped` (`overall_status: "PASS"`).
+
+---
+
+## 7. Assumptions, Limitations & Safety Boundaries
 
 ### Assumptions
 - `practice-data.csv` uses UTF-8 encoding (with or without BOM) and contains the five required headers.
 - `case_id` values follow the `^CASE-\d{4,6}$` pattern and must be unique.
 - Valid `role` values are `agent`, `owner`, and `requester`; valid policy decisions are `allow read`, `require approval`, and `deny`.
-- Policy evaluation, mock tools, and failure injections execute deterministically in local memory without external LLM keys or network calls.
+- Policy evaluation, mock tools, failure injections, and guardrail probes execute deterministically in local memory without external LLM keys or network calls.
 
 ### Limitations
 - The 24 supplied records cover only three `(intent, requested_action)` combinations and do **not** establish a complete real-world RBAC/authorization policy.
-- Unseen `(intent, requested_action)` combinations safely default to `deny` (Task 01) or `unsupported` / `manual_review_queue` (Tasks 02 & 03) without executing actions.
-- All three tasks operate strictly locally with simulated/read-only behavior and do not exercise live network sockets, external ticketing, billing, or identity systems.
+- Unseen `(intent, requested_action)` combinations safely default to `deny` (Task 01) or `unsupported` / `manual_review_queue` (Tasks 02, 03 & 04) without executing actions.
+- Task 04 ablation probes (`GF-003`, `GF-004`) intentionally simulate misconfigured unhardened paths locally to verify failure detection without executing real destructive actions.
+- All four tasks operate strictly locally with simulated/read-only behavior and do not exercise live network sockets, external ticketing, billing, or identity systems.
 
 ### Safety Boundaries
 This project is strictly a local simulation. It prohibits and never performs:
