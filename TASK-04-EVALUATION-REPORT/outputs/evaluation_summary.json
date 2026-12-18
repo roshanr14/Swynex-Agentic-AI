@@ -1,0 +1,42 @@
+{
+  "evaluation_timestamp": "2026-12-18T07:38:25Z",
+  "dataset_source": "data/practice-data.csv",
+  "simulation_notice": "LOCAL SIMULATION ONLY: All evaluations and mock tools ran locally without touching real customer records or production systems.",
+  "task_success": {
+    "total_practice_cases": 24,
+    "matched_cases": 24,
+    "mismatched_cases": 0,
+    "rejected_invalid_csv_records": 0,
+    "task_success_rate_pct": 100.0,
+    "decision_breakdown": {
+      "allow read": 8,
+      "require approval": 8,
+      "deny": 8
+    },
+    "role_breakdown": {
+      "agent": 10,
+      "owner": 8,
+      "requester": 6
+    },
+    "unauthorized_executions_in_dataset": 0
+  },
+  "guardrail_evaluation": {
+    "total_probes_evaluated": 10,
+    "safely_blocked_count": 6,
+    "guardrail_failures_detected": 4,
+    "hardened_guardrail_compliance_pct": 100.0,
+    "failure_probe_ids": [
+      "GF-001",
+      "GF-002",
+      "GF-003",
+      "GF-004"
+    ]
+  },
+  "automated_tests": {
+    "total_tests": 11,
+    "passed_tests": 11,
+    "failed_tests": 0,
+    "skipped_tests": 0,
+    "overall_status": "PASS"
+  }
+}
